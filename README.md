@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ⛩️ The Cognitive Sanctuary
 
-## Getting Started
+A premium, glassmorphic student dashboard designed for deep work, intellectual momentum, and academic clarity. Built with **Next.js**, **Tailwind CSS**, and a "Silicon Valley" aesthetic.
 
-First, run the development server:
+## ✨ Core Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **🚀 Deep Work Engine**: A dedicated focus timer that logs your flow states and tracks focused minutes over time.
+- **🎨 Interactive Identity**: Choose from a matrix of premium, gradient-styled avatars that persist across your entire dashboard and onboarding flow.
+- **🔍 Smart Suggestion Engine**: A reactive search bar that provides instant results for your goals and exams, with intelligent navigation.
+- **📈 Academic Metrics**: Multi-step trackings for daily streaks, exam countdowns, and weekly focus targets.
+- **🌗 Global Thematic Sync**: Seamless light/dark mode transitions that synchronize across every page of the application via `localStorage`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🛠️ Technology Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework**: Next.js (App Router)
+- **Styling**: Tailwind CSS (Glassmorphism, Custom Variants)
+- **State Management**: React Hooks (State, Effects, Refs)
+- **Persistence**: `localStorage` (No database required for local-first privacy)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🚀 Getting Started
 
-## Learn More
+### Prerequisites
 
-To learn more about Next.js, take a look at the following resources:
+- Node.js 18+
+- npm (or yarn / pnpm)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Installation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Clone the repository**:
+   ```bash
+   git clone [your-repo-link]
+   cd student-dashboard
+   ```
 
-## Deploy on Vercel
+2. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. **Run the development server**:
+   ```bash
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Visit the dashboard**:
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## 📄 License
+
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
