@@ -425,9 +425,20 @@ export default function Dashboard() {
                   <div className="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-outline-variant/30">
                     <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-6">Completion Progress</h4>
                     <div className="relative w-40 h-40 mx-auto flex items-center justify-center">
-                       <svg className="absolute inset-0 w-full h-full transform -rotate-90">
-                          <circle className="text-slate-100 dark:text-slate-900" cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12"></circle>
-                          <circle className="text-primary transition-all duration-1000" cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray="440" strokeDashoffset={440 * (1 - (goals.filter(g => g.completed).length / Math.max(1, goals.length)) * 100)}></circle>
+                       <svg className="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                          <circle className="text-slate-100 dark:text-slate-900" cx="50" cy="50" r="45" fill="transparent" stroke="currentColor" strokeWidth="8"></circle>
+                          <circle 
+                             className="text-primary transition-all duration-700 ease-in-out" 
+                             cx="50" 
+                             cy="50" 
+                             r="45" 
+                             fill="transparent" 
+                             stroke="currentColor" 
+                             strokeWidth="8" 
+                             strokeLinecap="round" 
+                             strokeDasharray="282.7" 
+                             strokeDashoffset={282.7 * (1 - (goals.filter(g => g.completed).length / Math.max(1, goals.length)))}
+                          ></circle>
                        </svg>
                        <div className="text-center">
                          <span className="text-3xl font-black text-slate-900 dark:text-slate-100">{Math.round((goals.filter(g => g.completed).length / Math.max(1, goals.length)) * 100)}%</span>
@@ -488,10 +499,21 @@ export default function Dashboard() {
 
              <div className="bg-surface-container-lowest p-8 sm:p-12 rounded-3xl shadow-2xl border border-outline-variant/20 flex flex-col items-center">
                 <div className="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center mb-10">
-                   <svg className="absolute inset-0 w-full h-full transform -rotate-90">
-                     <circle className="text-slate-100 dark:text-slate-900" cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12"></circle>
-                     <circle className={`text-primary transition-all duration-300 ${isTimerRunning ? 'opacity-100' : 'opacity-20'}`} cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray="1005" strokeDashoffset={1005 * (1 - (timerSeconds % 3600) / 3600)}></circle>
-                   </svg>
+                    <svg className="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                      <circle className="text-slate-100 dark:text-slate-900" cx="50" cy="50" r="45" fill="transparent" stroke="currentColor" strokeWidth="8"></circle>
+                      <circle 
+                        className={`text-primary transition-all duration-1000 ease-linear ${isTimerRunning ? 'opacity-100' : 'opacity-20'}`} 
+                        cx="50" 
+                        cy="50" 
+                        r="45" 
+                        fill="transparent" 
+                        stroke="currentColor" 
+                        strokeWidth="8" 
+                        strokeLinecap="round" 
+                        strokeDasharray="282.7" 
+                        strokeDashoffset={282.7 * (1 - (timerSeconds % 3600) / 3600)}
+                      ></circle>
+                    </svg>
                    <div className="text-center z-10">
                       <span className="text-6xl sm:text-7xl font-black font-headline text-slate-900 dark:text-slate-100 tabular-nums">{formatTime(timerSeconds)}</span>
                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">{isTimerRunning ? 'Flow Active' : 'Idle State'}</p>
