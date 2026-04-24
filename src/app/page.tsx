@@ -41,7 +41,7 @@ export default function Onboarding() {
         router.push("/dashboard");
       } else {
         // Restore step if user was in progress
-        const savedStep = sessionStorage.getItem("onboardingStep");
+        const savedStep = localStorage.getItem("onboardingStep");
         if (savedStep) {
           setCurrentStep(Number(savedStep));
         }
@@ -54,7 +54,7 @@ export default function Onboarding() {
   // Persist step changes
   useEffect(() => {
     try {
-      sessionStorage.setItem("onboardingStep", currentStep.toString());
+      localStorage.setItem("onboardingStep", currentStep.toString());
     } catch (e) {
       console.error("Storage write error:", e);
     }
@@ -77,7 +77,7 @@ export default function Onboarding() {
     const newErrors = { ...errors };
 
     if (currentStep === 1) {
-      if (!formData.name.trim()) {
+      if (!(formData.name || "").trim()) {
         newErrors.name = true;
         isValid = false;
       }
@@ -117,25 +117,19 @@ export default function Onboarding() {
   const finishStep = () => {
     if (validateStep()) {
       localStorage.setItem("studentData", JSON.stringify(formData));
+      localStorage.removeItem("onboardingStep");
       setCurrentStep(5);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (currentStep < 4) {
-      nextStep();
-    } else if (currentStep === 4) {
-      finishStep();
-    } else {
-      router.push("/dashboard");
-    }
-  };
 
-  if (!isMounted) return null;
+
+  if (!isMounted) {
+    return <div className="min-h-screen bg-slate-50 dark:bg-slate-950" />;
+  }
 
   return (
-    <div className="onboarding-body fade-in-global relative">
+    <div className={`onboarding-body relative transition-opacity duration-500 ${isMounted ? 'opacity-100' : 'opacity-0'}`} suppressHydrationWarning>
       {/* Floating Theme Toggle */}
       <div className="fixed top-6 right-6 z-[100]">
         <button 
@@ -149,7 +143,7 @@ export default function Onboarding() {
         </button>
       </div>
 
-      <form id="onboarding-container" className="active" onSubmit={handleSubmit} noValidate>
+      <form id="onboarding-container" className="active" onSubmit={(e) => { e.preventDefault(); nextStep(); }}>
         <div className="steps-wrapper">
           {/* Step 1: Name */}
           <div className={`onboarding-step ${currentStep === 1 ? "active" : ""}`}>
@@ -166,13 +160,19 @@ export default function Onboarding() {
                   autoComplete="off"
                   value={formData.name}
                   onChange={handleChange}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      nextStep();
+                    }
+                  }}
                 />
                 <span className={`error-msg ${errors.name ? "active" : ""}`}>
                   Please enter your name
                 </span>
               </div>
               <div className="step-nav">
-                <button type="submit" className="onboarding-btn primary-btn">
+                <button type="button" className="onboarding-btn primary-btn" onClick={nextStep}>
                   Next
                 </button>
               </div>
@@ -196,6 +196,12 @@ export default function Onboarding() {
                   max="24"
                   value={formData.dailyGoal}
                   onChange={handleChange}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      nextStep();
+                    }
+                  }}
                 />
                 <span className={`error-msg ${errors.dailyGoal ? "active" : ""}`}>
                   Please set a daily goal
@@ -205,7 +211,7 @@ export default function Onboarding() {
                 <button type="button" className="onboarding-btn secondary-btn" onClick={backStep}>
                   Back
                 </button>
-                <button type="submit" className="onboarding-btn primary-btn">
+                <button type="button" className="onboarding-btn primary-btn" onClick={nextStep}>
                   Next
                 </button>
               </div>
@@ -224,7 +230,9 @@ export default function Onboarding() {
                   return (
                     <button
                       key={level}
-                      onClick={() => setFormData({ ...formData, commitment: val })}
+                      onClick={() => {
+                        setFormData({ ...formData, commitment: val });
+                      }}
                       type="button"
                       className={`py-4 rounded-2xl font-bold transition-all border-2 ${
                         formData.commitment === val 
@@ -241,7 +249,7 @@ export default function Onboarding() {
                 <button type="button" className="onboarding-btn secondary-btn" onClick={backStep}>
                   Back
                 </button>
-                <button type="submit" className="onboarding-btn primary-btn">
+                <button type="button" className="onboarding-btn primary-btn" onClick={nextStep}>
                   Next
                 </button>
               </div>
@@ -261,6 +269,12 @@ export default function Onboarding() {
                   className={`onboarding-input ${errors.examDate ? "error" : ""}`}
                   value={formData.examDate}
                   onChange={handleChange}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      finishStep();
+                    }
+                  }}
                 />
                 <span className={`error-msg ${errors.examDate ? "active" : ""}`}>
                   Please select a date
@@ -270,7 +284,7 @@ export default function Onboarding() {
                 <button type="button" className="onboarding-btn secondary-btn" onClick={backStep}>
                   Back
                 </button>
-                <button type="submit" className="onboarding-btn primary-btn">
+                <button type="button" className="onboarding-btn primary-btn" onClick={finishStep}>
                   Finish
                 </button>
               </div>

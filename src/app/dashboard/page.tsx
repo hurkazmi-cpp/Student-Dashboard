@@ -15,6 +15,12 @@ const AVATARS = [
   { id: 'book', icon: 'menu_book', bg: 'bg-amber-500', label: 'Scholar' },
 ];
 
+const parseLocalDate = (dateStr: string | undefined | null) => {
+  if (!dateStr) return new Date();
+  if (dateStr.includes('T')) return new Date(dateStr);
+  return new Date(`${dateStr}T12:00:00`);
+};
+
 export default function Dashboard() {
   const router = useRouter();
   
@@ -46,14 +52,14 @@ export default function Dashboard() {
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [sessions, setSessions] = useState<{id: number, duration: number, date: string}[]>([]);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<any>(null);
 
   // Modal States
   const [isAddingGoal, setIsAddingGoal] = useState(false);
   const [isAddingExam, setIsAddingExam] = useState(false);
   const [isEditingWeekly, setIsEditingWeekly] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [editingExamId, setEditingExamId] = useState<number | string | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -67,6 +73,7 @@ export default function Dashboard() {
 
   // Initialize data on mount
   useEffect(() => {
+    setIsMounted(true);
     try {
       const data = localStorage.getItem("studentData");
       if (!data) {
@@ -98,7 +105,7 @@ export default function Dashboard() {
       const savedExams = localStorage.getItem("appExams");
       if (savedExams) setExams(JSON.parse(savedExams));
       else setExams([
-        { id: 1, subject: "Final Term Exam", date: parsed.examDate || new Date(Date.now() + 86400000 * 7).toISOString() },
+        { id: 1, subject: "Final Term Exam", date: parsed.examDate || new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0] },
       ]);
 
       const savedWeekly = localStorage.getItem("weeklyGoals");
@@ -131,7 +138,7 @@ export default function Dashboard() {
 
       // Proximity Calculation
       if (parsed.examDate) {
-        const diff = new Date(parsed.examDate).getTime() - new Date().getTime();
+        const diff = parseLocalDate(parsed.examDate).getTime() - new Date().getTime();
         setDaysLeft(Math.max(0, Math.ceil(diff / (1000 * 3600 * 24))));
       }
 
@@ -142,10 +149,10 @@ export default function Dashboard() {
         setIsDarkMode(true);
       }
 
-      setIsMounted(true);
-      setCurrentDayIndex((new Date().getDay() + 6) % 7);
     } catch (e) {
       console.error("Initialization Error:", e);
+      // Ensure we mount even if loading data fails
+      setIsMounted(true);
     }
   }, [router]);
 
@@ -226,14 +233,39 @@ export default function Dashboard() {
   };
 
   const handleProfileSave = () => {
-    setUserData({ ...userData, ...profileForm });
+    const updatedUser = { ...userData, ...profileForm };
+    setUserData(updatedUser);
+    
+    // Update the specific exam being edited
+    if (editingExamId !== null) {
+      setExams(prev => prev.map(e => 
+        e.id.toString() === editingExamId.toString() 
+          ? { ...e, date: profileForm.examDate } 
+          : e
+      ));
+    } else {
+      // Fallback: If for some reason editingExamId is null but we're saving profile,
+      // sync the first exam (Final Term Exam) by default
+      setExams(prev => prev.map(e => 
+        e.id === 1 || e.subject === "Final Term Exam"
+          ? { ...e, date: profileForm.examDate } 
+          : e
+      ));
+    }
+
+    // Always sync the main countdown with the updated user profile date
+    if (profileForm.examDate) {
+      const diff = parseLocalDate(profileForm.examDate).getTime() - new Date().getTime();
+      setDaysLeft(Math.max(0, Math.ceil(diff / (1000 * 3600 * 24))));
+    }
+    
     setIsEditingProfile(false);
   };
 
   const handleLogout = () => {
     if (confirm("Reset everything? This cannot be undone.")) {
       localStorage.clear();
-      window.location.href = "/";
+      router.replace("/");
     }
   };
 
@@ -361,9 +393,10 @@ export default function Dashboard() {
                   <h2 className="text-3xl font-headline font-black text-blue-900 dark:text-blue-50">Objectives</h2>
                   <p className="text-on-surface-variant font-medium">Keep moving toward your intellectual peak.</p>
                </div>
-               <button onClick={() => setIsAddingGoal(true)} className="hidden sm:flex bg-primary text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all items-center space-x-2">
+               <button onClick={() => setIsAddingGoal(true)} className="flex bg-primary text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all items-center space-x-2">
                  <span className="material-symbols-outlined">add_task</span>
-                 <span>Add Goal</span>
+                 <span className="hidden sm:inline">Add Goal</span>
+                 <span className="sm:hidden">Goal</span>
                </button>
             </header>
 
@@ -394,7 +427,7 @@ export default function Dashboard() {
                     <div className="relative w-40 h-40 mx-auto flex items-center justify-center">
                        <svg className="absolute inset-0 w-full h-full transform -rotate-90">
                           <circle className="text-slate-100 dark:text-slate-900" cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12"></circle>
-                          <circle className="text-primary transition-all duration-1000" cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray="440" strokeDashoffset={440 * (1 - (goals.filter(g => g.completed).length / Math.max(1, goals.length)))}></circle>
+                          <circle className="text-primary transition-all duration-1000" cx="50%" cy="50%" fill="transparent" r="45%" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeDasharray="440" strokeDashoffset={440 * (1 - (goals.filter(g => g.completed).length / Math.max(1, goals.length)) * 100)}></circle>
                        </svg>
                        <div className="text-center">
                          <span className="text-3xl font-black text-slate-900 dark:text-slate-100">{Math.round((goals.filter(g => g.completed).length / Math.max(1, goals.length)) * 100)}%</span>
@@ -409,14 +442,21 @@ export default function Dashboard() {
       case 'Exams':
         return (
           <div className="space-y-8 animate-fade-in px-2 sm:px-0">
-             <header className="mt-4">
-               <h2 className="text-3xl font-headline font-black text-blue-900 dark:text-blue-50">Exam Board</h2>
-               <p className="text-on-surface-variant font-medium">Precision tracking for your upcoming academic hurdles.</p>
+             <header className="flex justify-between items-center mt-4">
+                <div>
+                   <h2 className="text-3xl font-headline font-black text-blue-900 dark:text-blue-50">Exam Board</h2>
+                   <p className="text-on-surface-variant font-medium">Precision tracking for your academic hurdles.</p>
+                </div>
+                <button onClick={() => setIsAddingExam(true)} className="flex bg-primary text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-all items-center space-x-2">
+                  <span className="material-symbols-outlined">event_note</span>
+                  <span className="hidden sm:inline">Add Exam</span>
+                  <span className="sm:hidden">Exam</span>
+                </button>
              </header>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
                 {exams.filter(e => e.subject.toLowerCase().includes(searchQuery.toLowerCase())).map(exam => {
-                 const diff = new Date(exam.date).getTime() - new Date().getTime();
+                 const diff = parseLocalDate(exam.date).getTime() - new Date().getTime();
                  const days = Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
                  return (
                    <div key={exam.id} className="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-outline-variant/30 group hover:shadow-xl transition-all">
@@ -426,7 +466,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mb-1">{exam.subject}</h3>
-                      <p className="text-xs font-bold text-slate-400 mb-6">{new Date(exam.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                      <p className="text-xs font-bold text-slate-400 mb-6">{parseLocalDate(exam.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
                       <div className="flex items-baseline space-x-2">
                         <span className={`text-4xl font-black ${days < 3 ? 'text-red-500' : 'text-primary'}`}>{days}</span>
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Days Left</span>
@@ -621,20 +661,31 @@ export default function Dashboard() {
                    </div>
 
                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <button onClick={() => setIsEditingProfile(true)} className="p-6 bg-slate-50 dark:bg-slate-900/40 rounded-2xl text-left hover:ring-2 hover:ring-primary transition-all group">
-                         <span className="material-symbols-outlined mb-2 text-slate-400 group-hover:text-primary">edit_square</span>
-                         <h4 className="font-black text-slate-800 dark:text-slate-200">Adjust Identity</h4>
-                         <p className="text-xs font-bold text-slate-400 mt-1">Change username and exam date.</p>
+                      <button onClick={() => {
+                          const id = exams[0]?.id || 1;
+                          setEditingExamId(id);
+                          const targetExam = exams.find(ex => ex.id === id);
+                          setProfileForm({ 
+                            name: userData.name, 
+                            dailyGoal: userData.dailyGoal, 
+                            examDate: targetExam ? targetExam.date : userData.examDate, 
+                            avatar: userData.avatar || 'dev' 
+                          });
+                          setIsEditingProfile(true);
+                       }} className="p-5 bg-slate-50 dark:bg-slate-900/40 rounded-2xl text-left hover:ring-2 hover:ring-primary transition-all group">
+                         <span className="material-symbols-outlined mb-1.5 text-slate-400 group-hover:text-primary text-xl">edit_square</span>
+                         <h4 className="font-black text-slate-800 dark:text-slate-200 text-sm">Adjust Identity</h4>
+                         <p className="text-[10px] font-bold text-slate-400 mt-0.5">Change username and exam schedule.</p>
                       </button>
-                      <button onClick={toggleDarkMode} className="p-6 bg-slate-50 dark:bg-slate-900/40 rounded-2xl text-left hover:ring-2 hover:ring-primary transition-all group">
-                         <span className="material-symbols-outlined mb-2 text-slate-400 group-hover:text-primary">{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
-                         <h4 className="font-black text-slate-800 dark:text-slate-200">{isDarkMode ? 'Light Mode' : 'Dark Mode'}</h4>
-                         <p className="text-xs font-bold text-slate-400 mt-1">Visual theme override.</p>
+                      <button onClick={toggleDarkMode} className="p-5 bg-slate-50 dark:bg-slate-900/40 rounded-2xl text-left hover:ring-2 hover:ring-primary transition-all group">
+                         <span className="material-symbols-outlined mb-1.5 text-slate-400 group-hover:text-primary text-xl">{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+                         <h4 className="font-black text-slate-800 dark:text-slate-200 text-sm">{isDarkMode ? 'Light Mode' : 'Dark Mode'}</h4>
+                         <p className="text-[10px] font-bold text-slate-400 mt-0.5">Visual theme override.</p>
                       </button>
-                      <button onClick={handleLogout} className="p-6 bg-red-50 dark:bg-red-950/20 rounded-2xl text-left hover:ring-2 hover:ring-red-500 transition-all group">
-                         <span className="material-symbols-outlined mb-2 text-red-300 group-hover:text-red-500">delete_forever</span>
-                         <h4 className="font-black text-red-900 dark:text-red-300">Wipe Metadata</h4>
-                         <p className="text-xs font-bold text-red-400 mt-1">Permanently reset all storage.</p>
+                      <button onClick={handleLogout} className="p-5 bg-red-50 dark:bg-red-950/20 rounded-2xl text-left hover:ring-2 hover:ring-red-500 transition-all group">
+                         <span className="material-symbols-outlined mb-1.5 text-red-300 group-hover:text-red-500 text-xl">delete_forever</span>
+                         <h4 className="font-black text-red-900 dark:text-red-300 text-sm">Wipe Metadata</h4>
+                         <p className="text-[10px] font-bold text-red-400 mt-0.5">Permanently reset all storage.</p>
                       </button>
                    </div>
                 </div>
@@ -650,10 +701,12 @@ export default function Dashboard() {
     }
   };
 
-  if (!isMounted) return null;
+  if (!isMounted) {
+    return <div className="min-h-screen bg-slate-50 dark:bg-slate-950" />;
+  }
 
   return (
-    <div className="bg-surface font-body text-on-surface antialiased flex min-h-screen w-full transition-colors duration-300 selection:bg-primary/20">
+    <div className={`bg-surface font-body text-on-surface antialiased flex min-h-screen w-full selection:bg-primary/20 transition-opacity duration-500 ${isMounted ? 'opacity-100' : 'opacity-0'}`} suppressHydrationWarning>
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex h-screen w-72 fixed left-0 top-0 bg-slate-50 dark:bg-slate-950 flex-col p-8 z-40 border-r border-outline-variant/10">
@@ -786,7 +839,7 @@ export default function Dashboard() {
            </div>
         </header>
 
-        <div className="max-w-7xl mx-auto py-6">
+         <div className="max-w-7xl mx-auto w-full px-4 sm:px-10 py-6">
            {renderTabContent()}
         </div>
       </main>
@@ -895,31 +948,50 @@ export default function Dashboard() {
                  </span>
                  Profile Matrix
                </h3>
-               <div className="space-y-5 mb-6">
+               <div className="space-y-4 mb-5">
                   <div>
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-3">Identity Avatar</label>
-                      <div className="grid grid-cols-5 gap-2 mb-2">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2.5 ml-1">Identity Avatar</label>
+                      <div className="grid grid-cols-5 gap-2 mb-1">
                          {AVATARS.map((av) => (
                             <button 
                               key={av.id} 
                               onClick={() => setProfileForm({...profileForm, avatar: av.id})}
-                              className={`p-2 rounded-xl flex items-center justify-center transition-all ${profileForm.avatar === av.id ? 'ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-slate-50 dark:bg-slate-800'}`}
+                              className={`p-1.5 rounded-xl flex items-center justify-center transition-all ${profileForm.avatar === av.id ? 'ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900' : 'bg-slate-50 dark:bg-slate-800'}`}
                             >
-                               <div className={`w-8 h-8 ${av.bg} text-white rounded-lg flex items-center justify-center shadow-sm`}>
-                                  <span className="material-symbols-outlined text-base">{av.icon}</span>
+                               <div className={`w-7 h-7 ${av.bg} text-white rounded-lg flex items-center justify-center shadow-sm`}>
+                                  <span className="material-symbols-outlined text-sm">{av.icon}</span>
                                </div>
                             </button>
                          ))}
                       </div>
                   </div>
-                  <div className="space-y-4">
-                    <div>
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">Username</label>
-                        <input type="text" value={profileForm.name} onChange={(e) => setProfileForm({...profileForm, name: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3.5 text-sm font-bold outline-none ring-1 ring-transparent focus:ring-primary transition-all" />
+                  <div className="space-y-3.5 w-full overflow-hidden px-1">
+                    <div className="w-full">
+                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1 ml-1">Username</label>
+                        <input type="text" value={profileForm.name} onChange={(e) => setProfileForm({...profileForm, name: e.target.value})} className="w-full box-border bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-xs font-bold outline-none ring-1 ring-transparent focus:ring-primary transition-all" />
                     </div>
-                    <div>
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5 ml-1">Exam Date</label>
-                        <input type="date" value={profileForm.examDate} onChange={(e) => setProfileForm({...profileForm, examDate: e.target.value})} className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3.5 text-sm font-bold outline-none ring-1 ring-transparent focus:ring-primary transition-all" />
+                    <div className="space-y-3.5 w-full">
+                        <div className="w-full">
+                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1 ml-1">Configure Exam</label>
+                             <select 
+                                value={editingExamId || ""} 
+                                onChange={(e) => {
+                                   const id = e.target.value;
+                                   setEditingExamId(id);
+                                   const exam = exams.find(ex => ex.id.toString() === id);
+                                   if (exam) setProfileForm({...profileForm, examDate: exam.date});
+                                }}
+                                className="w-full box-border appearance-none bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-xs font-bold outline-none ring-1 ring-transparent focus:ring-primary transition-all"
+                             >
+                                {exams.map(ex => (
+                                   <option key={ex.id} value={ex.id}>{ex.subject}</option>
+                                ))}
+                             </select>
+                         </div>
+                         <div className="w-full">
+                             <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1 ml-1">Update Date</label>
+                             <input type="date" value={profileForm.examDate} onChange={(e) => setProfileForm({...profileForm, examDate: e.target.value})} className="w-full box-border appearance-none bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-xs font-bold outline-none ring-1 ring-transparent focus:ring-primary transition-all m-0" />
+                         </div>
                     </div>
                   </div>
                </div>
